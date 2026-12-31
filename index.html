@@ -540,6 +540,7 @@
     <div class="hud-actions">
       <button class="hud-pill" id="finaleBtn" type="button">2027 ✨</button>
       <button class="hud-pill" id="customizeBtn" type="button">Customize</button>
+      <button class="hud-pill" id="musicBtn" type="button">Music: Off</button>
     </div>
   </div>
 
@@ -1484,6 +1485,22 @@
 
       document.getElementById('customizeBtn').addEventListener('click', () => {
         const entered = window.prompt('Enter Owner PIN to customize (default: 2027):');
+        const bgMusic = document.getElementById('bgMusic');
+const musicBtn = document.getElementById('musicBtn');
+if (musicBtn && bgMusic) {
+  musicBtn.addEventListener('click', async () => {
+    try {
+      if (bgMusic.paused) {
+        bgMusic.volume = 0.35;
+        await bgMusic.play();
+        musicBtn.textContent = 'Music: On';
+      } else {
+        bgMusic.pause();
+        musicBtn.textContent = 'Music: Off';
+      }
+    } catch (_) {}
+  });
+}
         if (entered === null) return;
         if (entered.trim() !== OWNER_PIN) {
           showToast('Incorrect PIN');
@@ -1651,5 +1668,6 @@ if (typeof bgStarMat !== 'undefined') {
       animate();
     })();
   </script>
+  <audio id="bgMusic" src="audio/song.mp3" loop preload="metadata"></audio>
 </body>
 </html>
