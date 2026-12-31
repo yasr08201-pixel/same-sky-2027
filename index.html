@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>2026 &rarr; 2027 | Under the Same Sky</title>
+<style>
+  :root {
+    --bg-night: #040711;
+    --gold: #ffd479;
+    --gold-soft: rgba(255, 212, 121, 0.25);
+    --glass: rgba(12, 18, 36, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --text-main: #f5f7ff;
+    --text-muted: #a6b2d4;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-night);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    user-select: none;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* Intro Overlay */
+  #introOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: radial-gradient(circle at 50% 42%, rgba(18, 28, 58, 0.94) 0%, rgba(4, 7, 17, 0.99) 75%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 28px;
+    transition: opacity 0.85s ease, visibility 0.85s ease;
+  }
+
+  #introOverlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .intro-badge {
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(255, 212, 121, 0.1);
+    border: 1px solid rgba(255, 212, 121, 0.28);
+    padding: 7px 16px;
+    border-radius: 999px;
+    margin-bottom: 20px;
+  }
+
+  .intro-title {
+    font-size: clamp(28px, 6vw, 48px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 14px;
+    background: linear-gradient(180deg, #ffffff 15%, #ffd98e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .intro-sub {
+    max-width: 460px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text-muted);
+    margin-bottom: 32px;
+  }
+
+  #startBtn {
+    cursor: pointer;
+    border: none;
+    outline: none;
+    padding: 16px 34px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #141008;
+    background: linear-gradient(135deg, #ffe39f 0%, #ffb84d 100%);
+    box-shadow: 0 10px 35px rgba(255, 195, 92, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.35) inset;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  #startBtn:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 14px 42px rgba(255, 195, 92, 0.55);
+  }
+
+  #startBtn:active {
+    transform: scale(0.97);
+  }
+
+  /* Top HUD */
+  .hud-top {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: 16px;
+    right: 16px;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .hud-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    color: var(--text-main);
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+
+  .hud-pill:hover {
+    background: rgba(24, 34, 64, 0.88);
+  }
+
+  .hud-pill:active {
+    transform: scale(0.96);
+  }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .hud-hint {
+    position: fixed;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 14;
+    background: rgba(10, 15, 30, 0.65);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-muted);
+    font-size: 12.5px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  /* iOS-style Photo Expansion Modal */
+  #memoryModal {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(3, 6, 15, 0.68);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.52s ease;
+  }
+
+  #memoryModal.open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .ios-card {
+    width: min(92vw, 410px);
+    background: rgba(16, 22, 42, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 30px;
+    overflow: hidden;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 40px rgba(255, 212, 121, 0.14);
+    transform: scale(0.32) translateY(35px);
+    opacity: 0;
+    transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.48s ease;
+  }
+
+  #memoryModal.open .ios-card {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+
+  .ios-photo-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 4.3;
+    background: #090e1d;
+    overflow: hidden;
+  }
+
+  .ios-photo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .ios-star-tag {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(8, 12, 26, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 212, 121, 0.35);
+    color: var(--gold);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+  }
+
+  .ios-close-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(8, 12, 26, 0.75);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .ios-body {
+    padding: 20px 22px 24px;
+    text-align: left;
+  }
+
+  .ios-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+
+  .ios-caption {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: #cbd5f0;
+  }
+
+  .ios-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .ios-nav button {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  /* 2027 Finale Overlay */
+  #finaleOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: max(76px, 12vh);
+    padding-left: 20px;
+    padding-right: 20px;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+  }
+
+  #finaleOverlay.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .finale-card {
+    pointer-events: auto;
+    max-width: 500px;
+    background: rgba(10, 15, 32, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 212, 121, 0.34);
+    border-radius: 26px;
+    padding: 22px 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  .finale-year {
+    font-size: clamp(32px, 7vw, 52px);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    background: linear-gradient(135deg, #fff6d6 0%, #ffcf6e 50%, #ff9d5c 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+
+  .finale-msg {
+    font-size: 15px;
+    line-height: 1.65;
+    color: #f3f6ff;
+    margin-bottom: 16px;
+  }
+
+  .finale-btns {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .finale-btns button {
+    cursor: pointer;
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid rgba(255, 212, 121, 0.38);
+    background: rgba(255, 212, 121, 0.16);
+    color: #ffe4a3;
+  }
+
+  /* Customize Drawer (PIN-Protected) */
+  #customizeDrawer {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(4, 7, 17, 0.84);
+    backdrop-filter: blur(14px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  #customizeDrawer.open {
+    display: flex;
+  }
+
+  .drawer-panel {
+    width: min(95vw, 540px);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #0d1428;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 24px;
+    padding: 22px;
+    color: #fff;
+  }
+
+  .drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .drawer-header h2 {
+    font-size: 18px;
+  }
+
+  .field-group {
+    margin-bottom: 14px;
+  }
+
+  .field-group label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .field-group input, .field-group textarea {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: #fff;
+    font-size: 13.5px;
+    font-family: inherit;
+  }
+
+  .star-editor-box {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .star-editor-box h4 {
+    font-size: 13.5px;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+
+  .drawer-footer {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #ffe39f, #ffb84d);
+    color: #161108;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.09);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .status-toast {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    background: rgba(16, 24, 48, 0.94);
+    border: 1px solid rgba(255, 212, 121, 0.4);
+    color: #ffe7ad;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .status-toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Intro Screen -->
+  <div id="introOverlay">
+    <div class="intro-badge">2026 &rarr; 2027</div>
+    <h1 class="intro-title">Under the Same Sky</h1>
+    <p class="intro-sub">Six bright stars in tonight's sky hold moments that made 2026 shine because of you. Tap any glowing star to open it.</p>
+    <button id="startBtn" type="button">Look Up at the Stars ✨</button>
+  </div>
+
+  <!-- Immediate Self-Contained Intro Button Handler -->
+  <script>
+    (function () {
+      var btn = document.getElementById('startBtn');
+      var overlay = document.getElementById('introOverlay');
+      function dismissIntro(e) {
+        if (e) e.preventDefault();
+        if (overlay) {
+          overlay.classList.add('hidden');
+          setTimeout(function () {
+            overlay.style.display = 'none';
+          }, 900);
+        }
+        window.__introDismissed = true;
+      }
+      if (btn) {
+        btn.addEventListener('click', dismissIntro);
+        btn.addEventListener('touchend', dismissIntro, { passive: false });
+      }
+    })();
+  </script>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="hud-pill" id="progressPill">✨ <span id="openedCount">0</span> / 6 Stars</div>
+    <div class="hud-actions">
+      <button class="hud-pill" id="finaleBtn" type="button">2027 ✨</button>
+      <button class="hud-pill" id="customizeBtn" type="button">Customize</button>
+    </div>
+  </div>
+
+  <div class="hud-hint" id="hudHint">Tap a glowing golden star in the sky &bull; Drag gently to look around</div>
+  <div class="status-toast" id="statusToast"></div>
+
+  <!-- 3D WebGL Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- iOS-Style Memory Photo Card -->
+  <div id="memoryModal">
+    <div class="ios-card">
+      <div class="ios-photo-wrap">
+        <img id="modalImg" src="" alt="Star Memory" />
+        <div class="ios-star-tag" id="modalStarTag">Star 1 of 6</div>
+        <button class="ios-close-btn" id="closeModalBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="ios-body">
+        <div class="ios-title" id="modalTitle">First Spark</div>
+        <div class="ios-caption" id="modalCaption">The way you turned 2026 into something unforgettable was all yours.</div>
+        <div class="ios-nav">
+          <button id="prevStarBtn" type="button">&larr; Previous</button>
+          <button id="nextStarBtn" type="button">Next Star &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2027 Midnight Fireworks Finale -->
+  <div id="finaleOverlay">
+    <div class="finale-card">
+      <div class="finale-year">2027</div>
+      <p class="finale-msg" id="finaleMessageText">Happy New Year. May 2027 give you every dream you kept quiet this year, and keep that light in your eyes always.</p>
+      <div class="finale-btns">
+        <button id="replayFireworksBtn" type="button">Watch Fireworks Again 🎆</button>
+        <button id="backToStarsBtn" type="button">Back to Stars ✨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customize Drawer (Owner PIN Protected) -->
+  <div id="customizeDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h2>Customize Memories</h2>
+        <button class="btn-secondary" id="closeDrawerBtn" type="button">Close</button>
+      </div>
+
+      <div class="field-group">
+        <label>Her Name (for 2027 Wish)</label>
+        <input type="text" id="herNameInput" placeholder="e.g. Sarah" />
+      </div>
+
+      <div class="field-group">
+        <label>2027 Final New Year Message</label>
+        <textarea id="finaleMsgInput" rows="3"></textarea>
+      </div>
+
+      <div id="starsEditorList"></div>
+
+      <div class="drawer-footer">
+        <button class="btn-primary" id="saveCustomBtn" type="button">Save Changes</button>
+        <button class="btn-secondary" id="resetDefaultsBtn" type="button">Reset Defaults</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function () {
+      const OWNER_PIN = '2027';
+      const STORAGE_KEY = 'under_same_sky_2027_v3';
+
+      const DEFAULT_STATE = {
+        herName: '',
+        finaleMsg: 'Happy New Year. May 2027 give you every dream you kept quiet this year, and keep that light in your eyes always.',
+        stars: [
+          {
+            title: 'First Spark',
+            caption: 'The way you turned 2026 into something unforgettable was all yours.',
+            image: 'images/1.jpg'
+          },
+          {
+            title: 'Your Smile',
+            caption: 'One look from you could brighten the heaviest day.',
+            image: 'images/2.jpg'
+          },
+          {
+            title: 'Golden Hour',
+            caption: 'Even the sunlight seemed to pause whenever you appeared.',
+            image: 'images/3.jpg'
+          },
+          {
+            title: 'Pure Grace',
+            caption: 'Effortless, warm, and impossible to miss.',
+            image: 'images/4.jpg'
+          },
+          {
+            title: 'Quiet Strength',
+            caption: 'You carried so much this year with so much grace.',
+            image: 'images/5.jpg'
+          },
+          {
+            title: 'Ready for 2027',
+            caption: 'May every star ahead shine just for you.',
+            image: 'images/6.jpg'
+          }
+        ]
+      };
+
+      function showToast(msg) {
+        const el = document.getElementById('statusToast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function cloneDefaults() {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function initGiftState() {
+        let state = cloneDefaults();
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.stars) && parsed.stars.length === 6) {
+              state = parsed;
+            }
+          }
+        } catch (e) {}
+
+        try {
+          if (window.location.hash && window.location.hash.startsWith('#gift=')) {
+            const encoded = decodeURIComponent(window.location.hash.slice(6));
+            const decoded = JSON.parse(atob(encoded));
+            if (decoded && Array.isArray(decoded.stars) && decoded.stars.length === 6) {
+              state = decoded;
+            }
+          }
+        } catch (e) {}
+
+        return state;
+      }
+
+      let appState = initGiftState();
+      const openedStars = new Set();
+      let activeStarIndex = 0;
+
+      // High-res fallback generator when images/1.jpg..6.jpg are not yet placed in folder
+      function createFallbackCardDataURL(index, title) {
+        const c = document.createElement('canvas');
+        c.width = 900;
+        c.height = 960;
+        const ctx = c.getContext('2d');
+        const palettes = [
+          ['#16224a', '#3b2667', '#ffd479'],
+          ['#112a46', '#1e4e68', '#ffcf7d'],
+          ['#2b193d', '#5c2a5d', '#ffd98e'],
+          ['#14283c', '#294c60', '#ffe29a'],
+          ['#1d1e42', '#3d346b', '#ffd275'],
+          ['#10203b', '#2c3e6b', '#ffe5a3']
+        ];
+        const pal = palettes[index % palettes.length];
+        const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
+        grad.addColorStop(0, pal[0]);
+        grad.addColorStop(1, pal[1]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // Soft bokeh stars
+        for (let i = 0; i < 48; i++) {
+          const x = ((i * 197) % 860) + 20;
+          const y = ((i * 311) % 900) + 20;
+          const r = (i % 4) + 1.5;
+          ctx.fillStyle = 'rgba(255, 240, 200, 0.28)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Glowing central star emblem
+        ctx.save();
+        ctx.translate(c.width / 2, c.height * 0.44);
+        const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, 190);
+        glow.addColorStop(0, 'rgba(255, 224, 145, 0.45)');
+        glow.addColorStop(1, 'rgba(255, 224, 145, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 190, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = pal[2];
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? 54 : 22;
+          const ang = (i * Math.PI) / 5 - Math.PI / 2;
+          ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 38px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, c.width / 2, c.height * 0.68);
+
+        ctx.fillStyle = 'rgba(235, 242, 255, 0.72)';
+        ctx.font = '400 23px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('Place photo at images/' + (index + 1) + '.jpg', c.width / 2, c.height * 0.74);
+
+        return c.toDataURL('image/png');
+      }
+
+      // ================= THREE.JS SCENE =================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x050917, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 220);
+      camera.position.set(0, 2.35, 6.4);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      // Lights
+      const hemiLight = new THREE.HemisphereLight(0x88a8ff, 0x0b1622, 0.85);
+      scene.add(hemiLight);
+
+      const moonLight = new THREE.DirectionalLight(0xdce8ff, 1.35);
+      moonLight.position.set(-14, 22, -26);
+      scene.add(moonLight);
+
+      const rimLight = new THREE.PointLight(0xffcf75, 1.15, 18);
+      rimLight.position.set(0, 3.4, 2.2);
+      scene.add(rimLight);
+
+      // Sky Dome
+      const skyGeo = new THREE.SphereGeometry(130, 32, 24);
+      const skyCanvas = document.createElement('canvas');
+      skyCanvas.width = 512;
+      skyCanvas.height = 512;
+      const sctx = skyCanvas.getContext('2d');
+      const sgrad = sctx.createLinearGradient(0, 0, 0, 512);
+      sgrad.addColorStop(0.0, '#02040a');
+      sgrad.addColorStop(0.45, '#071129');
+      sgrad.addColorStop(0.78, '#0f2147');
+      sgrad.addColorStop(1.0, '#070d1c');
+      sctx.fillStyle = sgrad;
+      sctx.fillRect(0, 0, 512, 512);
+      const skyTex = new THREE.CanvasTexture(skyCanvas);
+      const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false });
+      scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+      // Moon
+      const moonGeo = new THREE.SphereGeometry(2.3, 32, 32);
+      const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc });
+      const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+      moonMesh.position.set(-16, 21, -48);
+      scene.add(moonMesh);
+
+      const moonHaloCanvas = document.createElement('canvas');
+      moonHaloCanvas.width = 256;
+      moonHaloCanvas.height = 256;
+      const mhctx = moonHaloCanvas.getContext('2d');
+      const mhgrad = mhctx.createRadialGradient(128, 128, 18, 128, 128, 128);
+      mhgrad.addColorStop(0, 'rgba(255, 246, 214, 0.55)');
+      mhgrad.addColorStop(0.4, 'rgba(195, 218, 255, 0.18)');
+      mhgrad.addColorStop(1, 'rgba(195, 218, 255, 0)');
+      mhctx.fillStyle = mhgrad;
+      mhctx.fillRect(0, 0, 256, 256);
+      const moonHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: new THREE.CanvasTexture(moonHaloCanvas),
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      moonHalo.scale.set(16, 16, 1);
+      moonHalo.position.copy(moonMesh.position);
+      scene.add(moonHalo);
+
+      // Background Static Twinkling Stars (No drifting fireflies)
+      const bgStarCount = 950;
+      const bgStarPos = new Float32Array(bgStarCount * 3);
+      for (let i = 0; i < bgStarCount; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(Math.random() * 0.88);
+        const r = 68 + Math.random() * 35;
+        bgStarPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        bgStarPos[i * 3 + 1] = Math.abs(r * Math.cos(phi)) + 2;
+        bgStarPos[i * 3 + 2] = -Math.abs(r * Math.sin(phi) * Math.sin(theta)) + 12;
+      }
+      const bgStarGeo = new THREE.BufferGeometry();
+      bgStarGeo.setAttribute('position', new THREE.BufferAttribute(bgStarPos, 3));
+      const bgStarMat = new THREE.PointsMaterial({
+        color: 0xe6eeff,
+        size: 0.34,
+        transparent: true,
+        opacity: 0.85
+      });
+      scene.add(new THREE.Points(bgStarGeo, bgStarMat));
+
+      // Ground & Elevated Picnic Blanket
+      const groundGeo = new THREE.CircleGeometry(42, 48);
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: 0x091614,
+        roughness: 0.95,
+        metalness: 0.05
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      // Blanket Texture
+      const bCanvas = document.createElement('canvas');
+      bCanvas.width = 512;
+      bCanvas.height = 512;
+      const bctx = bCanvas.getContext('2d');
+      bctx.fillStyle = '#3a1d2e';
+      bctx.fillRect(0, 0, 512, 512);
+      bctx.strokeStyle = 'rgba(255, 224, 182, 0.16)';
+      bctx.lineWidth = 10;
+      for (let i = 0; i < 512; i += 48) {
+        bctx.beginPath();
+        bctx.moveTo(i, 0);
+        bctx.lineTo(i, 512);
+        bctx.stroke();
+        bctx.beginPath();
+        bctx.moveTo(0, i);
+        bctx.lineTo(512, i);
+        bctx.stroke();
+      }
+      bctx.strokeStyle = '#e7c58c';
+      bctx.lineWidth = 16;
+      bctx.strokeRect(12, 12, 488, 488);
+
+      const blanketGeo = new THREE.BoxGeometry(3.8, 0.14, 2.7);
+      const blanketMat = new THREE.MeshStandardMaterial({
+        map: new THREE.CanvasTexture(bCanvas),
+        roughness: 0.85
+      });
+      const blanket = new THREE.Mesh(blanketGeo, blanketMat);
+      blanket.position.set(0, 0.07, 2.55);
+      scene.add(blanket);
+
+      // Realistic Behind-the-Head Embracing Couple with Hands on Each Other's Shoulders
+      function buildCoupleTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 768;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+
+        // Soft ambient shadow under couple
+        const baseShadow = ctx.createRadialGradient(512, 690, 40, 512, 690, 340);
+        baseShadow.addColorStop(0, 'rgba(5, 8, 18, 0.65)');
+        baseShadow.addColorStop(1, 'rgba(5, 8, 18, 0)');
+        ctx.fillStyle = baseShadow;
+        ctx.fillRect(140, 560, 744, 190);
+
+        // ---- LEFT PERSON (Him - dark navy/charcoal jacket, short textured dark hair) ----
+        // Torso
+        const himCoat = ctx.createLinearGradient(250, 360, 490, 700);
+        himCoat.addColorStop(0, '#222d46');
+        himCoat.addColorStop(0.55, '#171f33');
+        himCoat.addColorStop(1, '#0e1322');
+        ctx.fillStyle = himCoat;
+        ctx.beginPath();
+        ctx.moveTo(235, 700);
+        ctx.quadraticCurveTo(230, 465, 315, 420);
+        ctx.quadraticCurveTo(395, 392, 475, 428);
+        ctx.quadraticCurveTo(535, 475, 530, 700);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle jacket seam & moonlight rim
+        ctx.strokeStyle = 'rgba(175, 205, 255, 0.25)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(238, 690);
+        ctx.quadraticCurveTo(234, 465, 316, 420);
+        ctx.stroke();
+
+        // Neck
+        const skinGrad1 = ctx.createLinearGradient(355, 355, 420, 430);
+        skinGrad1.addColorStop(0, '#cfa082');
+        skinGrad1.addColorStop(1, '#a9795d');
+        ctx.fillStyle = skinGrad1;
+        ctx.beginPath();
+        ctx.roundRect(362, 355, 66, 78, 22);
+        ctx.fill();
+
+        // Left Ear
+        ctx.fillStyle = '#bd8c6e';
+        ctx.beginPath();
+        ctx.ellipse(336, 316, 11, 20, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head & Hair (tilted slightly right toward her)
+        ctx.save();
+        ctx.translate(396, 302);
+        ctx.rotate(0.11);
+        const himHair = ctx.createRadialGradient(-16, -24, 12, 0, 0, 88);
+        himHair.addColorStop(0, '#2c2523');
+        himHair.addColorStop(0.65, '#191515');
+        himHair.addColorStop(1, '#0d0b0c');
+        ctx.fillStyle = himHair;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 66, 78, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Moonlight rim highlight on hair
+        ctx.strokeStyle = 'rgba(205, 225, 255, 0.34)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 65, Math.PI * 1.05, Math.PI * 1.68);
+        ctx.stroke();
+        ctx.restore();
+
+        // ---- RIGHT PERSON (Her - warm cream/beige knit sweater, flowing dark chestnut hair) ----
+        const herSweater = ctx.createLinearGradient(490, 390, 770, 700);
+        herSweater.addColorStop(0, '#d8c3b0');
+        herSweater.addColorStop(0.55, '#b69d89');
+        herSweater.addColorStop(1, '#8c7462');
+        ctx.fillStyle = herSweater;
+        ctx.beginPath();
+        ctx.moveTo(490, 700);
+        ctx.quadraticCurveTo(492, 470, 560, 430);
+        ctx.quadraticCurveTo(635, 405, 705, 438);
+        ctx.quadraticCurveTo(780, 485, 785, 700);
+        ctx.closePath();
+        ctx.fill();
+
+        // Knit texture lines
+        ctx.strokeStyle = 'rgba(95, 72, 56, 0.18)';
+        ctx.lineWidth = 2.5;
+        for (let y = 475; y < 690; y += 22) {
+          ctx.beginPath();
+          ctx.moveTo(510, y);
+          ctx.quadraticCurveTo(635, y + 10, 765, y);
+          ctx.stroke();
+        }
+
+        // Her Neck
+        const skinGrad2 = ctx.createLinearGradient(595, 365, 655, 440);
+        skinGrad2.addColorStop(0, '#dfb397');
+        skinGrad2.addColorStop(1, '#bd8e72');
+        ctx.fillStyle = skinGrad2;
+        ctx.beginPath();
+        ctx.roundRect(602, 368, 56, 72, 20);
+        ctx.fill();
+
+        // Her Head & Flowing Hair (leaning slightly left toward him)
+        ctx.save();
+        ctx.translate(626, 318);
+        ctx.rotate(-0.12);
+
+        // Long hair waves cascading down back
+        const herHair = ctx.createLinearGradient(-60, -70, 75, 220);
+        herHair.addColorStop(0, '#3a261e');
+        herHair.addColorStop(0.5, '#241611');
+        herHair.addColorStop(1, '#140c09');
+        ctx.fillStyle = herHair;
+        ctx.beginPath();
+        ctx.moveTo(-64, -10);
+        ctx.quadraticCurveTo(-72, -78, 0, -82);
+        ctx.quadraticCurveTo(74, -78, 70, 10);
+        ctx.quadraticCurveTo(82, 125, 58, 225);
+        ctx.quadraticCurveTo(8, 245, -48, 220);
+        ctx.quadraticCurveTo(-76, 125, -64, -10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Hair strand highlights
+        ctx.strokeStyle = 'rgba(255, 220, 185, 0.2)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-24, -64);
+        ctx.quadraticCurveTo(-36, 65, -22, 205);
+        ctx.moveTo(22, -62);
+        ctx.quadraticCurveTo(34, 70, 20, 208);
+        ctx.stroke();
+        ctx.restore();
+
+        // ---- ARMS & REALISTIC HANDS ON EACH OTHER'S SHOULDERS ----
+        // 1. His right arm reaching behind her back to rest hand on her right shoulder
+        ctx.fillStyle = '#182136';
+        ctx.beginPath();
+        ctx.moveTo(455, 455);
+        ctx.quadraticCurveTo(585, 475, 705, 444);
+        ctx.quadraticCurveTo(725, 464, 708, 486);
+        ctx.quadraticCurveTo(580, 524, 455, 505);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cuff at his wrist
+        ctx.fillStyle = '#25324f';
+        ctx.beginPath();
+        ctx.roundRect(686, 444, 24, 40, 8);
+        ctx.fill();
+
+        // His realistic hand + fingers resting on her right shoulder
+        ctx.save();
+        ctx.translate(718, 454);
+        ctx.rotate(0.28);
+        ctx.fillStyle = '#c89779';
+        ctx.beginPath();
+        ctx.roundRect(-12, -14, 34, 28, 12);
+        ctx.fill();
+        // Fingers
+        for (let f = 0; f < 4; f++) {
+          ctx.fillStyle = f % 2 === 0 ? '#cfa082' : '#be8d6f';
+          ctx.beginPath();
+          ctx.roundRect(14, -13 + f * 6.8, 22 - f * 1.4, 5.5, 3);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 2. Her left arm reaching across his upper back to rest hand on his left shoulder
+        ctx.fillStyle = '#c5ae9b';
+        ctx.beginPath();
+        ctx.moveTo(560, 468);
+        ctx.quadraticCurveTo(435, 488, 308, 434);
+        ctx.quadraticCurveTo(288, 452, 305, 474);
+        ctx.quadraticCurveTo(435, 535, 560, 514);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sweater cuff at her wrist
+        ctx.fillStyle = '#dfd0c2';
+        ctx.beginPath();
+        ctx.roundRect(298, 434, 22, 38, 8);
+        ctx.fill();
+
+        // Her realistic hand + delicate fingers resting on his left shoulder
+        ctx.save();
+        ctx.translate(290, 444);
+        ctx.rotate(-0.34);
+        ctx.fillStyle = '#dfb397';
+        ctx.beginPath();
+        ctx.roundRect(-20, -13, 30, 25, 11);
+        ctx.fill();
+        for (let f = 0; f < 4; f++) {
+          ctx.fillStyle = f % 2 === 0 ? '#e5baa0' : '#d3a588';
+          ctx.beginPath();
+          ctx.roundRect(-36 + f * 1.2, -12 + f * 6.2, 20 - f * 1.2, 4.8, 2.5);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      const coupleTex = buildCoupleTexture();
+      const coupleGeo = new THREE.PlaneGeometry(3.2, 2.4);
+      const coupleMat = new THREE.MeshBasicMaterial({
+        map: coupleTex,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const coupleMesh = new THREE.Mesh(coupleGeo, coupleMat);
+      coupleMesh.position.set(0, 1.28, 2.45);
+      coupleMesh.rotation.x = -0.14;
+      scene.add(coupleMesh);
+
+      // Perimeter Swaying Green Grass (wide exclusion zone around blanket)
+      const grassCount = 1400;
+      const bladeGeo = new THREE.PlaneGeometry(0.08, 0.72);
+      bladeGeo.translate(0, 0.36, 0);
+      const bladeMat = new THREE.MeshStandardMaterial({
+        color: 0x1e5c3a,
+        roughness: 0.8,
+        side: THREE.DoubleSide
+      });
+      const grassInstanced = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
+      const grassData = [];
+      const dummy = new THREE.Object3D();
+      const color = new THREE.Color();
+
+      let placed = 0;
+      while (placed < grassCount) {
+        const x = (Math.random() - 0.5) * 32;
+        const z = (Math.random() - 0.5) * 28;
+        // Wide exclusion zone around the blanket and camera sightline
+        if (Math.abs(x) < 2.8 && z > 0.3 && z < 6.8) continue;
+
+        const scaleY = 0.65 + Math.random() * 0.85;
+        const rotY = Math.random() * Math.PI;
+        grassData.push({
+          x,
+          z,
+          scaleY,
+          rotY,
+          phase: Math.random() * Math.PI * 2
+        });
+
+        dummy.position.set(x, 0, z);
+        dummy.rotation.set(0, rotY, 0);
+        dummy.scale.set(1, scaleY, 1);
+        dummy.updateMatrix();
+        grassInstanced.setMatrixAt(placed, dummy.matrix);
+
+        color.setHSL(0.35 + (Math.random() - 0.5) * 0.05, 0.55, 0.2 + Math.random() * 0.14);
+        grassInstanced.setColorAt(placed, color);
+        placed++;
+      }
+      grassInstanced.instanceMatrix.needsUpdate = true;
+      if (grassInstanced.instanceColor) grassInstanced.instanceColor.needsUpdate = true;
+      scene.add(grassInstanced);
+
+      // ================= 6 INTERACTIVE MEMORY STARS =================
+      function createStarGlowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 124);
+        g.addColorStop(0, 'rgba(255, 252, 232, 1)');
+        g.addColorStop(0.22, 'rgba(255, 214, 118, 0.9)');
+        g.addColorStop(0.55, 'rgba(255, 184, 77, 0.28)');
+        g.addColorStop(1, 'rgba(255, 184, 77, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // 4-point star flare
+        ctx.fillStyle = 'rgba(255, 248, 220, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(128, 22);
+        ctx.quadraticCurveTo(134, 122, 234, 128);
+        ctx.quadraticCurveTo(134, 134, 128, 234);
+        ctx.quadraticCurveTo(122, 134, 22, 128);
+        ctx.quadraticCurveTo(122, 122, 128, 22);
+        ctx.fill();
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      const starGlowTex = createStarGlowTexture();
+      const starPositions = [
+        new THREE.Vector3(-6.2, 6.2, -13.5),
+        new THREE.Vector3(-3.3, 8.3, -15.0),
+        new THREE.Vector3(-0.4, 6.9, -13.0),
+        new THREE.Vector3(2.8, 8.6, -14.8),
+        new THREE.Vector3(5.9, 6.5, -13.4),
+        new THREE.Vector3(0.3, 9.8, -16.2)
+      ];
+
+      const interactiveStars = [];
+      const hitTargets = [];
+
+      starPositions.forEach((pos, idx) => {
+        const group = new THREE.Group();
+        group.position.copy(pos);
+
+        // Core 3D star sphere
+        const core = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xfff5cc })
+        );
+        group.add(core);
+
+        // Additive glow sprite
+        const sprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: starGlowTex,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        sprite.scale.set(2.3, 2.3, 1);
+        group.add(sprite);
+
+        // Generous invisible raycast collider for effortless mobile tapping
+        const hitMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(1.05, 12, 12),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.userData.starIndex = idx;
+        group.add(hitMesh);
+
+        scene.add(group);
+        interactiveStars.push({ group, core, sprite, basePos: pos.clone(), phase: idx * 1.15 });
+        hitTargets.push(hitMesh);
+      });
+
+      // Constellation connecting lines
+      const linePoints = [
+        starPositions[0],
+        starPositions[1],
+        starPositions[2],
+        starPositions[3],
+        starPositions[4],
+        starPositions[3],
+        starPositions[5],
+        starPositions[1]
+      ];
+      const constGeo = new THREE.BufferGeometry().setFromPoints(linePoints);
+      const constMat = new THREE.LineBasicMaterial({
+        color: 0xffd479,
+        transparent: true,
+        opacity: 0.28
+      });
+      scene.add(new THREE.Line(constGeo, constMat));
+
+      // ================= 3D FIREWORKS SYSTEM (2027 FINALE) =================
+      const fireworks = [];
+      let finaleActive = false;
+      let fireworkTimer = 0;
+
+      function spawnFirework() {
+        const origin = new THREE.Vector3(
+          (Math.random() - 0.5) * 18,
+          6.5 + Math.random() * 6.5,
+          -14 - Math.random() * 10
+        );
+        const count = 95;
+        const positions = new Float32Array(count * 3);
+        const velocities = [];
+        const hue = Math.random();
+        const fwColor = new THREE.Color().setHSL(hue, 0.9, 0.65);
+
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = origin.x;
+          positions[i * 3 + 1] = origin.y;
+          positions[i * 3 + 2] = origin.z;
+
+          const u = Math.random();
+          const v = Math.random();
+          const theta = u * 2.0 * Math.PI;
+          const phi = Math.acos(2.0 * v - 1.0);
+          const speed = 2.6 + Math.random() * 3.8;
+          velocities.push(
+            new THREE.Vector3(
+              speed * Math.sin(phi) * Math.cos(theta),
+              speed * Math.cos(phi),
+              speed * Math.sin(phi) * Math.sin(theta)
+            )
+          );
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.PointsMaterial({
+          color: fwColor,
+          size: 0.28,
+          transparent: true,
+          opacity: 1,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const points = new THREE.Points(geo, mat);
+        scene.add(points);
+        fireworks.push({ points, velocities, life: 1.0 });
+      }
+
+      // ================= INTERACTION & CAMERA LOOK =================
+      let targetYaw = 0;
+      let targetPitch = 0.22;
+      let currentYaw = 0;
+      let currentPitch = 0.22;
+      let isPointerDown = false;
+      let downX = 0;
+      let downY = 0;
+      let movedDist = 0;
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+
+      function updatePointerNDC(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      }
+
+      function tryPickStar(clientX, clientY) {
+        updatePointerNDC(clientX, clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(hitTargets, false);
+        if (hits.length > 0) {
+          const idx = hits[0].object.userData.starIndex;
+          openMemoryModal(idx);
+          return true;
+        }
+        return false;
+      }
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        isPointerDown = true;
+        downX = e.clientX;
+        downY = e.clientY;
+        movedDist = 0;
+      });
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (!isPointerDown) return;
+        const dx = e.clientX - downX;
+        const dy = e.clientY - downY;
+        movedDist = Math.hypot(dx, dy);
+        targetYaw = THREE.MathUtils.clamp(-dx * 0.0022, -0.45, 0.45);
+        targetPitch = THREE.MathUtils.clamp(0.22 + dy * 0.0018, 0.05, 0.55);
+      });
+
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        isPointerDown = false;
+        if (movedDist < 12) {
+          tryPickStar(e.clientX, e.clientY);
+        }
+      });
+
+      // ================= MODAL & UI LOGIC =================
+      const memoryModal = document.getElementById('memoryModal');
+      const modalImg = document.getElementById('modalImg');
+      const modalStarTag = document.getElementById('modalStarTag');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalCaption = document.getElementById('modalCaption');
+      const openedCountEl = document.getElementById('openedCount');
+
+      function openMemoryModal(index) {
+        activeStarIndex = (index + 6) % 6;
+        const item = appState.stars[activeStarIndex];
+        openedStars.add(activeStarIndex);
+        openedCountEl.textContent = openedStars.size;
+
+        modalStarTag.textContent = `Star ${activeStarIndex + 1} of 6`;
+        modalTitle.textContent = item.title;
+        modalCaption.textContent = item.caption;
+
+        modalImg.onerror = function () {
+          modalImg.onerror = null;
+          modalImg.src = createFallbackCardDataURL(activeStarIndex, item.title);
+        };
+        modalImg.src = item.image || `images/${activeStarIndex + 1}.jpg`;
+
+        memoryModal.classList.add('open');
+
+        if (openedStars.size === 6) {
+          document.getElementById('hudHint').textContent = 'All 6 stars unlocked! Tap 2027 ✨ at the top right for your finale.';
+        }
+      }
+
+      function closeMemoryModal() {
+        memoryModal.classList.remove('open');
+      }
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeMemoryModal);
+      memoryModal.addEventListener('click', (e) => {
+        if (e.target === memoryModal) closeMemoryModal();
+      });
+      document.getElementById('prevStarBtn').addEventListener('click', () => openMemoryModal(activeStarIndex - 1));
+      document.getElementById('nextStarBtn').addEventListener('click', () => openMemoryModal(activeStarIndex + 1));
+
+      // 2027 Finale Controls
+      const finaleOverlay = document.getElementById('finaleOverlay');
+      const finaleMessageText = document.getElementById('finaleMessageText');
+
+      function triggerFinale() {
+        closeMemoryModal();
+        finaleActive = true;
+        const prefix = appState.herName && appState.herName.trim()
+          ? `Happy New Year, ${appState.herName.trim()}. `
+          : '';
+        let msg = appState.finaleMsg || DEFAULT_STATE.finaleMsg;
+        if (prefix && !msg.toLowerCase().startsWith('happy new year,')) {
+          msg = prefix + msg.replace(/^Happy New Year\.?\s*/i, '');
+        }
+        finaleMessageText.textContent = msg;
+        finaleOverlay.classList.add('active');
+        for (let i = 0; i < 4; i++) {
+          setTimeout(spawnFirework, i * 260);
+        }
+      }
+
+      document.getElementById('finaleBtn').addEventListener('click', triggerFinale);
+      document.getElementById('replayFireworksBtn').addEventListener('click', () => {
+        for (let i = 0; i < 5; i++) setTimeout(spawnFirework, i * 240);
+      });
+      document.getElementById('backToStarsBtn').addEventListener('click', () => {
+        finaleActive = false;
+        finaleOverlay.classList.remove('active');
+      });
+
+      // ================= CUSTOMIZE DRAWER (PIN LOCKED) =================
+      const customizeDrawer = document.getElementById('customizeDrawer');
+      const starsEditorList = document.getElementById('starsEditorList');
+      const herNameInput = document.getElementById('herNameInput');
+      const finaleMsgInput = document.getElementById('finaleMsgInput');
+
+      function renderEditorFields() {
+        herNameInput.value = appState.herName || '';
+        finaleMsgInput.value = appState.finaleMsg || DEFAULT_STATE.finaleMsg;
+        starsEditorList.innerHTML = '';
+
+        appState.stars.forEach((star, i) => {
+          const box = document.createElement('div');
+          box.className = 'star-editor-box';
+          box.innerHTML = `
+            <h4>Star ${i + 1}</h4>
+            <div class="field-group">
+              <label>Title</label>
+              <input type="text" data-field="title" data-idx="${i}" value="${star.title.replace(/"/g, '&quot;')}" />
+            </div>
+            <div class="field-group">
+              <label>Caption</label>
+              <textarea rows="2" data-field="caption" data-idx="${i}">${star.caption}</textarea>
+            </div>
+            <div class="field-group">
+              <label>Photo File Path or Direct URL (e.g. images/${i + 1}.jpg)</label>
+              <input type="text" data-field="image" data-idx="${i}" value="${(star.image || '').replace(/"/g, '&quot;')}" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label>Or Preview Local Photo (Full Resolution)</label>
+              <input type="file" accept="image/*" data-file-idx="${i}" />
+            </div>
+          `;
+          starsEditorList.appendChild(box);
+        });
+
+        starsEditorList.querySelectorAll('input[type="file"]').forEach((fileInput) => {
+          fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const idx = Number(e.target.getAttribute('data-file-idx'));
+            const blobUrl = URL.createObjectURL(file);
+            appState.stars[idx].image = blobUrl;
+            const textInput = starsEditorList.querySelector(`input[data-field="image"][data-idx="${idx}"]`);
+            if (textInput) textInput.value = blobUrl;
+            showToast(`Loaded full-res preview for Star ${idx + 1}`);
+          });
+        });
+      }
+
+      document.getElementById('customizeBtn').addEventListener('click', () => {
+        const entered = window.prompt('Enter Owner PIN to customize (default: 2027):');
+        if (entered === null) return;
+        if (entered.trim() !== OWNER_PIN) {
+          showToast('Incorrect PIN');
+          return;
+        }
+        renderEditorFields();
+        customizeDrawer.classList.add('open');
+      });
+
+      document.getElementById('closeDrawerBtn').addEventListener('click', () => {
+        customizeDrawer.classList.remove('open');
+      });
+
+      document.getElementById('saveCustomBtn').addEventListener('click', () => {
+        appState.herName = herNameInput.value.trim();
+        appState.finaleMsg = finaleMsgInput.value.trim() || DEFAULT_STATE.finaleMsg;
+
+        starsEditorList.querySelectorAll('[data-field]').forEach((el) => {
+          const idx = Number(el.getAttribute('data-idx'));
+          const field = el.getAttribute('data-field');
+          appState.stars[idx][field] = el.value.trim();
+        });
+
+        try {
+          const persistable = JSON.parse(JSON.stringify(appState));
+          persistable.stars.forEach((s, i) => {
+            if (s.image && s.image.startsWith('blob:')) {
+              s.image = `images/${i + 1}.jpg`;
+            }
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
+        } catch (e) {}
+
+        customizeDrawer.classList.remove('open');
+        showToast('Saved! Ready for hosting.');
+      });
+
+      document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
+        appState = cloneDefaults();
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+        renderEditorFields();
+        showToast('Reset to default English messages');
+      });
+
+      // ================= RESIZE & RENDER LOOP =================
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        // Smooth camera orientation toward sky
+        currentYaw += (targetYaw - currentYaw) * 0.07;
+        currentPitch += (targetPitch - currentPitch) * 0.07;
+        camera.position.x = Math.sin(currentYaw) * 1.1;
+        camera.lookAt(Math.sin(currentYaw) * 8, 2.35 + Math.sin(currentPitch) * 11, -14);
+
+        // Gentle grass breeze
+        for (let i = 0; i < grassCount; i++) {
+          const g = grassData[i];
+          const sway = Math.sin(elapsed * 1.65 + g.phase + g.x * 0.25) * 0.14;
+          dummy.position.set(g.x, 0, g.z);
+          dummy.rotation.set(sway, g.rotY, sway * 0.6);
+          dummy.scale.set(1, g.scaleY, 1);
+          dummy.updateMatrix();
+          grassInstanced.setMatrixAt(i, dummy.matrix);
+        }
+        grassInstanced.instanceMatrix.needsUpdate = true;
+
+        // Pulse the 6 memory stars
+        interactiveStars.forEach((s, idx) => {
+          const pulse = 1 + Math.sin(elapsed * 2.4 + s.phase) * 0.18;
+          s.sprite.scale.set(2.35 * pulse, 2.35 * pulse, 1);
+          s.group.position.y = s.basePos.y + Math.sin(elapsed * 1.2 + idx) * 0.09;
+        });
+
+        // Update 2027 fireworks
+        if (finaleActive) {
+          fireworkTimer += dt;
+          if (fireworkTimer > 0.72) {
+            fireworkTimer = 0;
+            spawnFirework();
+          }
+        }
+
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          const fw = fireworks[i];
+          fw.life -= dt * 0.68;
+          if (fw.life <= 0) {
+            scene.remove(fw.points);
+            fw.points.geometry.dispose();
+            fw.points.material.dispose();
+            fireworks.splice(i, 1);
+            continue;
+          }
+          const posAttr = fw.points.geometry.attributes.position;
+          for (let p = 0; p < fw.velocities.length; p++) {
+            fw.velocities[p].y -= 2.4 * dt;
+            fw.velocities[p].multiplyScalar(0.985);
+            posAttr.setXYZ(
+              p,
+              posAttr.getX(p) + fw.velocities[p].x * dt,
+              posAttr.getY(p) + fw.velocities[p].y * dt,
+              posAttr.getZ(p) + fw.velocities[p].z * dt
+            );
+          }
+          posAttr.needsUpdate = true;
+          fw.points.material.opacity = Math.max(0, fw.life);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
