@@ -853,7 +853,82 @@
       scene.add(new THREE.Points(bgStarGeo, bgStarMat));
 
       // Ground & Elevated Picnic Blanket
-      const groundGeo = new THREE.CircleGeometry(42, 48);
+      ة
+const groundGeo = new THREE.PlaneGeometry(60, 60, 128, 128);
+
+// إضافة تموجات طبيعية وتلال خفيفة للأرض (Noise/Displacement)
+const pos = groundGeo.attributes.position;
+for (let i = 0; i < pos.count; i++) {
+  const vx = pos.getX(i);
+  const vz = pos.getY(i); // Y في Plane هو Z في الفضاء ثلاثي الأبعاد
+  // تموجات تضاريس واقعية
+  const elevation = Math.sin(vx * 0.12) * Math.cos(vz * 0.12) * 0.45 + Math.sin(vx * 0.05) * 0.3;
+  pos.setZ(i, elevation); // رفع التضاريس
+}
+groundGeo.computeVertexNormals();
+
+// خامة أرض ليلية داكنة مع نسيج ناعم وإضاءة طبيعية
+const groundMat = new THREE.MeshStandardMaterial({
+  color: 0x0c1a0e,        // لون ترابي عشبي ليلي داكن
+  roughness: 0.95,        // غير لامع ليمتص الضوء بشكل طبيعي
+  metalness: 0.05,
+  flatShading: false
+});
+
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.1;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// 2. عشب كثيف وواقعي ومتنوع (Dense & Natural Grass)
+const grassCount = 12000; // زيادة الكثافة بشكل ملحوظ لملء المشهد
+const grassGeo = new THREE.ConeGeometry(0.06, 0.58, 3); // شفرات عشب نحيفة وطبيعية
+grassGeo.translate(0, 0.29, 0); // رفع نقطة الارتكاز للقاعدة
+
+// خامة العشب بألوان ليلية متدرجة ولمعان متأثر بالنجوم
+const grassMat = new THREE.MeshStandardMaterial({
+  color: 0x122b15,
+  roughness: 0.85,
+  metalness: 0.05,
+  flatShading: false
+});
+
+const grassInstanced = new THREE.InstancedMesh(grassGeo, grassMat, grassCount);
+const dummy = new THREE.Object3D();
+const grassData = [];
+
+for (let i = 0; i < grassCount; i++) {
+  // توزيع دائري طبيعي حول مكان جلوس الشخصين
+  const radius = 1.2 + Math.sqrt(Math.random()) * 22;
+  const angle = Math.random() * Math.PI * 2;
+  const x = Math.sin(angle) * radius;
+  const z = Math.cos(angle) * radius;
+
+  // الحصول على ارتفاع الأرض الدقيق عند هذه النقطة
+  const terrainHeight = Math.sin(x * 0.12) * Math.cos(z * 0.12) * 0.45 + Math.sin(x * 0.05) * 0.3;
+  const y = terrainHeight - 0.05;
+
+  const scaleY = 0.65 + Math.random() * 0.8; // أطوال متنوعة للعشب
+  const scaleXZ = 0.7 + Math.random() * 0.6;
+  const rotY = Math.random() * Math.PI;
+  const tilt = (Math.random() * 0.18); // ميلان طبيعي خفيف
+
+  dummy.position.set(x, y, z);
+  dummy.rotation.set(tilt, rotY, (Math.random() - 0.5) * 0.1);
+  dummy.scale.set(scaleXZ, scaleY, scaleXZ);
+  dummy.updateMatrix();
+  grassInstanced.setMatrixAt(i, dummy.matrix);
+
+  grassData.push({
+    x, z, y,
+    scaleY,
+    rotY,
+    phase: Math.random() * Math.PI * 2,
+    tilt
+  });
+}
+scene.add(grassInstanced);
       const groundMat = new THREE.MeshStandardMaterial({
         color: 0x091614,
         roughness: 0.95,
