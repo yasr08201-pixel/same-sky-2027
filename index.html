@@ -1578,6 +1578,103 @@ function spawnShootingStar() {
     life: 1.0
   });
 }
+      function addRealisticGrassField(scene) {
+  const terrainSize = 64;
+  const terrainSegments = 120;
+
+  const heightAt = (x, z) =>
+    Math.sin(x * 0.11) * Math.cos(z * 0.11) * 0.35 +
+    Math.sin(x * 0.045 + z * 0.03) * 0.22;
+
+  const fieldGeo = new THREE.PlaneGeometry(
+    terrainSize,
+    terrainSize,
+    terrainSegments,
+    terrainSegments
+  );
+  fieldGeo.rotateX(-Math.PI / 2);
+
+  const vPos = fieldGeo.attributes.position;
+  for (let i = 0; i < vPos.count; i++) {
+    const vx = vPos.getX(i);
+    const vz = vPos.getZ(i);
+    vPos.setY(i, heightAt(vx, vz) - 0.08);
+  }
+  fieldGeo.computeVertexNormals();
+
+  const fieldMat = new THREE.MeshStandardMaterial({
+    color: 0x102214,
+    roughness: 0.96,
+    metalness: 0.02
+  });
+
+  const fieldMesh = new THREE.Mesh(fieldGeo, fieldMat);
+  fieldMesh.receiveShadow = true;
+  fieldMesh.name = 'realisticTerrainField';
+  scene.add(fieldMesh);
+
+  const bladeCount = 9000;
+  const bladeGeo = new THREE.ConeGeometry(0.045, 0.52, 3, 1, true);
+  bladeGeo.translate(0, 0.26, 0);
+
+  const bladeMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.88,
+    metalness: 0.02,
+    side: THREE.DoubleSide
+  });
+
+  const bladesMesh = new THREE.InstancedMesh(bladeGeo, bladeMat, bladeCount);
+  bladesMesh.name = 'realisticGrassBlades';
+
+  const helper = new THREE.Object3D();
+  const tint = new THREE.Color();
+  const palette = [0x14331b, 0x1d4524, 0x28542b, 0x355c32];
+  const baseTransforms = [];
+
+  for (let i = 0; i < bladeCount; i++) {
+    const dist = 1.6 + Math.sqrt(Math.random()) * 21;
+    const theta = Math.random() * Math.PI * 2;
+    const bx = Math.cos(theta) * dist;
+    const bz = Math.sin(theta) * dist;
+    const by = heightAt(bx, bz) - 0.06;
+
+    const sx = 0.65 + Math.random() * 0.65;
+    const sy = 0.55 + Math.random() * 0.95;
+    const rotY = Math.random() * Math.PI * 2;
+    const leanX = (Math.random() - 0.5) * 0.22;
+    const leanZ = (Math.random() - 0.5) * 0.22;
+
+    helper.position.set(bx, by, bz);
+    helper.rotation.set(leanX, rotY, leanZ);
+    helper.scale.set(sx, sy, sx);
+    helper.updateMatrix();
+    bladesMesh.setMatrixAt(i, helper.matrix);
+
+    const hex = palette[Math.floor(Math.random() * palette.length)];
+    tint.setHex(hex).offsetHSL(0, 0, (Math.random() - 0.5) * 0.05);
+    bladesMesh.setColorAt(i, tint);
+
+    baseTransforms.push({ bx, by, bz, sx, sy, rotY, leanX, leanZ, phase: Math.random() * Math.PI * 2 });
+  }
+
+  bladesMesh.instanceMatrix.needsUpdate = true;
+  if (bladesMesh.instanceColor) bladesMesh.instanceColor.needsUpdate = true;
+  scene.add(bladesMesh);
+
+  return function updateGrassWind(elapsedSeconds) {
+    for (let i = 0; i < bladeCount; i += 3) {
+      const item = baseTransforms[i];
+      const sway = Math.sin(elapsedSeconds * 1.4 + item.phase) * 0.08;
+      helper.position.set(item.bx, item.by, item.bz);
+      helper.rotation.set(item.leanX + sway, item.rotY, item.leanZ + sway * 0.6);
+      helper.scale.set(item.sx, item.sy, item.sx);
+      helper.updateMatrix();
+      bladesMesh.setMatrixAt(i, helper.matrix);
+    }
+    bladesMesh.instanceMatrix.needsUpdate = true;
+  };
+}
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
