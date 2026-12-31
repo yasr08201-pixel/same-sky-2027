@@ -1185,49 +1185,7 @@ scene.add(grassInstanced);
       scene.add(coupleMesh);
 
       // Perimeter Swaying Green Grass (wide exclusion zone around blanket)
-      const grassCount = 1400;
-      const bladeGeo = new THREE.PlaneGeometry(0.08, 0.72);
-      bladeGeo.translate(0, 0.36, 0);
-      const bladeMat = new THREE.MeshStandardMaterial({
-        color: 0x1e5c3a,
-        roughness: 0.8,
-        side: THREE.DoubleSide
-      });
-      const grassInstanced = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
-      const grassData = [];
-      const dummy = new THREE.Object3D();
-      const color = new THREE.Color();
-
-      let placed = 0;
-      while (placed < grassCount) {
-        const x = (Math.random() - 0.5) * 32;
-        const z = (Math.random() - 0.5) * 28;
-        // Wide exclusion zone around the blanket and camera sightline
-        if (Math.abs(x) < 2.8 && z > 0.3 && z < 6.8) continue;
-
-        const scaleY = 0.65 + Math.random() * 0.85;
-        const rotY = Math.random() * Math.PI;
-        grassData.push({
-          x,
-          z,
-          scaleY,
-          rotY,
-          phase: Math.random() * Math.PI * 2
-        });
-
-        dummy.position.set(x, 0, z);
-        dummy.rotation.set(0, rotY, 0);
-        dummy.scale.set(1, scaleY, 1);
-        dummy.updateMatrix();
-        grassInstanced.setMatrixAt(placed, dummy.matrix);
-
-        color.setHSL(0.35 + (Math.random() - 0.5) * 0.05, 0.55, 0.2 + Math.random() * 0.14);
-        grassInstanced.setColorAt(placed, color);
-        placed++;
-      }
-      grassInstanced.instanceMatrix.needsUpdate = true;
-      if (grassInstanced.instanceColor) grassInstanced.instanceColor.needsUpdate = true;
-      scene.add(grassInstanced);
+      
 
       // ================= 6 INTERACTIVE MEMORY STARS =================
       function createStarGlowTexture() {
