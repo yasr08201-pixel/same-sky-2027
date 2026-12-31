@@ -614,7 +614,7 @@
       const STORAGE_KEY = 'under_same_sky_2027_v3';
 
       const DEFAULT_STATE = {
-        herName: '',
+        herName: 'Farouhty',
         finaleMsg: 'Happy New Year. May 2027 give you every dream you kept quiet this year, and keep that light in your eyes always.',
         stars: [
           {
@@ -1538,7 +1538,29 @@
       });
 
       const clock = new THREE.Clock();
+const shootingStars = [];
+let shootTimer = 0;
 
+function spawnShootingStar() {
+  const geo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(-3.8, -1.4, 0)
+  ]);
+  const mat = new THREE.LineBasicMaterial({
+    color: 0xfff1c2,
+    transparent: true,
+    opacity: 0.9
+  });
+  const line = new THREE.Line(geo, mat);
+  line.position.set(8 + Math.random() * 14, 14 + Math.random() * 8, -28 - Math.random() * 16);
+  scene.add(line);
+  shootingStars.push({
+    line,
+    vx: -14 - Math.random() * 6,
+    vy: -5.5 - Math.random() * 2.5,
+    life: 1.0
+  });
+}
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
@@ -1602,7 +1624,27 @@
           posAttr.needsUpdate = true;
           fw.points.material.opacity = Math.max(0, fw.life);
         }
-
+shootTimer += dt;
+if (shootTimer > 5.5) {
+  shootTimer = 0;
+  spawnShootingStar();
+}
+for (let i = shootingStars.length - 1; i >= 0; i--) {
+  const s = shootingStars[i];
+  s.life -= dt * 1.35;
+  s.line.position.x += s.vx * dt;
+  s.line.position.y += s.vy * dt;
+  s.line.material.opacity = Math.max(0, s.life);
+  if (s.life <= 0) {
+    scene.remove(s.line);
+    s.line.geometry.dispose();
+    s.line.material.dispose();
+    shootingStars.splice(i, 1);
+  }
+}
+if (typeof bgStarMat !== 'undefined') {
+  bgStarMat.opacity = 0.72 + Math.sin(elapsed * 1.4) * 0.13;
+}
         renderer.render(scene, camera);
       }
 
