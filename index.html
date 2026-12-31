@@ -868,12 +868,7 @@ for (let i = 0; i < pos.count; i++) {
 groundGeo.computeVertexNormals();
 
 // خامة أرض ليلية داكنة مع نسيج ناعم وإضاءة طبيعية
-const groundMat = new THREE.MeshStandardMaterial({
-  color: 0x0c1a0e,        // لون ترابي عشبي ليلي داكن
-  roughness: 0.95,        // غير لامع ليمتص الضوء بشكل طبيعي
-  metalness: 0.05,
-  flatShading: false
-});
+
 
 const ground = new THREE.Mesh(groundGeo, groundMat);
 ground.rotation.x = -Math.PI / 2;
